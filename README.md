@@ -1,6 +1,6 @@
 # WebTask Copilot 网页助手
 
-在 U 校园教材里，点一下「提取本组」就能把眼前的练习整理到侧边面板。做听力时，还可以把录音或视频里的英文转成文字，对照题目回听。当前版本 **v0.7.13**，以下教程以 **Windows 64 位电脑和 Microsoft Edge 浏览器** 为例。
+在 U 校园教材里，点一下「提取本组」就能把眼前的练习整理到侧边面板。做听力时，还可以把录音或视频里的英文转成文字，对照题目回听。当前版本 **v0.7.14**，以下教程以 **Windows 64 位电脑和 Microsoft Edge 浏览器** 为例。
 
 ## 让 WorkBuddy、DSH 或其他桌面 AI 帮你安装
 
@@ -17,7 +17,7 @@
 
 单元提取时，进度条显示已处理的目录条目数。遇到延迟加载的题面，助手会等待并重读。视频播放器无法定位时，可以在录音提示里共享教材标签页声音，手动播放视频，播完后结束录音并转写。
 
-已有练习题 Markdown 可以直接导入。点「在独立小窗查看答案」查看生成进度，再点「发送至 DeepSeek 生成参考答案与解析」。单元按节发送，题目与本节转写一起分析，最后合并为一个 Markdown 文件。HTTP 408 会自动重试当前请求一次。若仍中断，保留教材页面并再次点击生成，从当前节继续。刷新前可先下载练习题 Markdown；刷新会清除生成进度。
+已有练习题 Markdown 可以直接导入。点「在独立小窗查看答案」查看生成进度，再点「发送至 DeepSeek 生成参考答案与解析」。单元按节发送，题目与本节转写一起分析，最后合并为一个 Markdown 文件。答案使用流式接口生成。遇到 HTTP 408、客户端超时或响应流提前结束时，会保留题面与转写，连续编号的题组按每两题请求简析，其余题组切换到简短输出。若仍中断，保留教材页面并再次点击生成，从当前节继续。刷新前可先下载练习题 Markdown；刷新会清除生成进度。
 
 在教材页点击「提取本单元」。助手从课程地址取得单元编号，按目录层级访问该单元，并在 Markdown 中显示读取条目数和未读路径。点过正文题块后立即选择「提取本组」，助手优先读取刚点的题块。开放题的参考答案包含英文示例、中文翻译和中文解析。
 
@@ -35,9 +35,9 @@
 
 ### 1. 先选下载文件
 
-- **要做听力或视频题**：下载 [Windows 64 位完整版 ZIP（约 150 MiB）](https://github.com/LuoQue-tian/webtask-copilot/releases/download/v0.7.13/WebTask-Copilot-v0.7.13-Windows-x64.zip)。在 Edge 按 `Ctrl+J` 找到下载记录，打开所在文件夹，右键 ZIP → **全部提取** → **提取**。打开解压后的文件夹，找到 **webtask-copilot.user.js** 和 **启动英文转写.cmd**。模型已经在里面了。
+- **要做听力或视频题**：下载 [Windows 64 位完整版 ZIP（约 150 MiB）](https://github.com/LuoQue-tian/webtask-copilot/releases/download/v0.7.14/WebTask-Copilot-v0.7.14-Windows-x64.zip)。在 Edge 按 `Ctrl+J` 找到下载记录，打开所在文件夹，右键 ZIP → **全部提取** → **提取**。打开解压后的文件夹，找到 **webtask-copilot.user.js** 和 **启动英文转写.cmd**。模型已经在里面了。
 - **只想提取题目或让 AI 讲题**：只需要一个脚本。先做第 2 步，再点第 3 步的安装链接。
-- **想看源码或自己开发**：到[发行页](https://github.com/LuoQue-tian/webtask-copilot/releases/tag/v0.7.13)选择 **Source code (zip)**。页面上的两个 ZIP 用途不同，带有 **Windows-x64** 字样的是上面说的听力完整版。
+- **想看源码或自己开发**：到[发行页](https://github.com/LuoQue-tian/webtask-copilot/releases/tag/v0.7.14)选择 **Source code (zip)**。页面上的两个 ZIP 用途不同，带有 **Windows-x64** 字样的是上面说的听力完整版。
 
 ### 2. 给 Edge 装上油猴
 
@@ -46,7 +46,7 @@
 
 ### 3. 把 WebTask 助手装进油猴
 
-用刚才的 Edge 点 **[安装 WebTask 助手](https://raw.githubusercontent.com/LuoQue-tian/webtask-copilot/v0.7.13/dist/webtask-copilot.user.js)**。看到油猴显示「WebTask Copilot 网页助手」，点「安装」。打开油猴「管理面板」→「已安装脚本」，看到助手名称且开关已开启，就装好了。
+用刚才的 Edge 点 **[安装 WebTask 助手](https://raw.githubusercontent.com/LuoQue-tian/webtask-copilot/v0.7.14/dist/webtask-copilot.user.js)**。看到油猴显示「WebTask Copilot 网页助手」，点「安装」。打开油猴「管理面板」→「已安装脚本」，看到助手名称且开关已开启，就装好了。
 
 **如果点开只看到一页代码，或者想用 ZIP 里的脚本手动安装：**
 
@@ -74,7 +74,7 @@
 **发行页上那串 SHA-256 要填在哪里？** 安装时可以直接跳过。它是根据 ZIP 的全部内容算出来的 64 位十六进制校验值。想确认下载文件完整时，在 ZIP 所在文件夹打开 PowerShell，运行下面的命令，把输出的 Hash 和发行页同一附件旁的 SHA-256 完整对照，大小写都可以。
 
 ```powershell
-Get-FileHash .\WebTask-Copilot-v0.7.13-Windows-x64.zip -Algorithm SHA256
+Get-FileHash .\WebTask-Copilot-v0.7.14-Windows-x64.zip -Algorithm SHA256
 ```
 
 **切换 Task，要刷新整个网页吗？** 切到新 Task 后点「提取本组」或「刷新助手」即可。安装新版脚本后才需要重新加载教材页。

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         WebTask Copilot 网页助手
 // @namespace    urn:webtask-copilot
-// @version      0.7.13
+// @version      0.7.14
 // @description  在 U 校园教材学习页和本地验收页显示 WebTask 助手。
 // @match        https://ucontent.unipus.cn/_ipublishpc_default/pc.html
 // @match        https://ucontent.unipus.cn/_ipublishpc_default/pc.html?*
@@ -1796,7 +1796,29 @@
   }
   const defaultModel = "deepseek-flash";
   const endpoint = "https://api.deepseek.com";
-  async function call(key, path, body) {
+  class GenerationTimeout extends Error {
+  }
+  function streamResponse(raw) {
+    let content = "";
+    let reason = "";
+    let done = false;
+    for (const line of raw.split(/\r?\n/)) {
+      if (!line.startsWith("data:")) continue;
+      const data = line.slice(5).trim();
+      if (data === "[DONE]") {
+        done = true;
+        break;
+      }
+      const event = JSON.parse(data);
+      if (event.error) throw new Error("DeepSeek 在生成中返回错误，请重试本节。");
+      const choice = event.choices?.[0];
+      if (typeof choice?.delta?.content === "string") content += choice.delta.content;
+      if (choice?.finish_reason) reason = choice.finish_reason;
+    }
+    if (!done || !reason) throw new GenerationTimeout("DeepSeek 响应流提前中断。");
+    return { choices: [{ finish_reason: reason, message: { content } }] };
+  }
+  async function call(key, path, body, streaming = false) {
     key = key.trim();
     if (!key) throw new Error("请先在设置中配置 DeepSeek API Key。");
     const unreachable = "未收到 api.deepseek.com 的 HTTP 响应。请检查当前网络、代理和油猴对此域名的访问权限。";
@@ -1812,7 +1834,7 @@
             "Content-Type": "application/json"
           },
           data: body ? JSON.stringify(body) : void 0,
-          timeout: body ? 18e4 : 6e4,
+          timeout: streaming ? 6e5 : body ? 18e4 : 6e4,
           onload: resolve,
           onerror: (error) => {
             if (error?.status && error.status >= 400)
@@ -1820,10 +1842,11 @@
             const code = String(error?.error ?? "").match(/\b(?:net::)?ERR_[A-Z_]+\b/i)?.[0];
             reject(new Error(code ? unreachable + " " + code : unreachable));
           },
-          ontimeout: () => reject(new Error("DeepSeek 响应超时，请稍后重试。"))
+          ontimeout: () => reject(new GenerationTimeout("DeepSeek 响应超时，请稍后重试。"))
         })
       );
       if (!reply.status) throw new Error(unreachable);
+      if (streaming && reply.status === 408) throw new GenerationTimeout("DeepSeek 请求超时（HTTP 408）。");
       if ((reply.status === 408 || reply.status === 503) && attempt === 0) {
         await new Promise((r) => setTimeout(r, 800));
         continue;
@@ -1840,6 +1863,7 @@
           hints[reply.status] ?? `DeepSeek 请求失败（${reply.status}）。`
         );
       }
+      if (streaming && /^(?:data:|:)/m.test(reply.responseText)) return streamResponse(reply.responseText);
       try {
         return JSON.parse(reply.responseText);
       } catch {
@@ -1865,15 +1889,17 @@
       source: [intro.split("\n")[0], questionText(section.trim()).replace(/^范围为当前章节已加载正文[^\n]*\n识别 \d+ 组[^\n]*$/gm, "")].filter(Boolean).join("\n\n")
     }));
   }
-  async function answerWorkbook(key, model, markdown) {
+  async function generateBatch(key, model, markdown, concise = false) {
     const messages = [{ role: "system", content: workbookPrompt }, { role: "user", content: markdown }];
     let answer = "";
     for (let page = 0; page < 3; page++) {
       const response2 = await call(key, "/chat/completions", {
         model,
-        max_tokens: 8192,
-        messages
-      });
+        stream: true,
+        max_tokens: concise ? 2048 : 4096,
+        messages,
+        ...concise && /^(?:deepseek-flash|deepseek-v4-)/.test(model) ? { thinking: { type: "disabled" } } : {}
+      }, true);
       const choice = response2?.choices?.[0];
       const content = choice?.message?.content;
       if (typeof content !== "string" || !content.trim())
@@ -1885,6 +1911,26 @@
       messages.push({ role: "assistant", content }, { role: "user", content: "从截断处紧接着续写，完成本批剩余题目。保留原题号，省略已给出的内容。" });
     }
     throw new Error("本节连续三次达到模型输出上限。");
+  }
+  async function answerWorkbook(key, model, markdown) {
+    try {
+      return await generateBatch(key, model, markdown);
+    } catch (error) {
+      if (!(error instanceof GenerationTimeout)) throw error;
+    }
+    const numbers = Array.from(markdown.matchAll(/^([1-9]\d*)[.．、)]\s+/gm), (m) => Number(m[1]));
+    const ordered = numbers.length > 1 && numbers.every((n, i) => n === i + 1);
+    const answers = [];
+    for (let i = 0; i < (ordered ? numbers.length : 1); i += 2) {
+      const scope = ordered ? "仅回答原题号 " + numbers.slice(i, i + 2).join("、") + "，保留原编号。" : "逐题简明回答。";
+      try {
+        answers.push(await generateBatch(key, model, markdown + "\n\n" + scope + " 每题给出答案及简短依据，遵守开放题语言要求。", true));
+      } catch (error) {
+        if (!(error instanceof GenerationTimeout)) throw error;
+        throw new Error(error.message + " 精简请求仍未完成，已保留先前完成的章节。");
+      }
+    }
+    return answers.join("\n\n");
   }
   function enablePanelLayout(panel, title) {
     const doc = panel.ownerDocument, win = doc.defaultView;
@@ -2043,7 +2089,7 @@
     title.textContent = "WebTask 助手";
     const version = doc.createElement("small");
     version.className = "running-version";
-    version.textContent = "v0.7.13";
+    version.textContent = "v0.7.14";
     version.title = "此标签页正在运行的助手版本";
     title.append(" ", version);
     const fitPanel = enablePanelLayout(panel, title);

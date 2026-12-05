@@ -96,5 +96,23 @@ it("HTTP 408 只重试当前请求一次", async () => {
   }));
   await expect(answerWorkbook("key","model","第二节")).resolves.toBe("本节答案");
   expect(requests).toHaveLength(2);
-  expect(requests[0]).toBe(requests[1]);
+  expect(requests[0]).not.toBe(requests[1]);
+});
+
+it("整组持续返回 408 时按两题恢复，保留配对选项和听力转写", async () => {
+  const seen: string[] = [];
+  vi.stubGlobal("GM_xmlhttpRequest", vi.fn(opts => {
+    const body = JSON.parse(opts.data);
+    expect(body.stream).toBe(true);
+    const prompt = body.messages[1].content;
+    expect(prompt).toContain("C. Third");
+    expect(prompt).toContain("[0:02] recording");
+    if (!prompt.includes("仅回答原题号")) return opts.onload({status:408,responseText:""});
+    const range = prompt.match(/仅回答原题号 ([\d、]+)/)[1];
+    seen.push(range);
+    const chunk = JSON.stringify({choices:[{delta:{content:range},finish_reason:"stop"}]});
+    opts.onload({status:200,responseText:": keep-alive\n\ndata: "+chunk+"\n\ndata: [DONE]\n"});
+  }));
+  await expect(answerWorkbook("key","deepseek-flash","1. One\n2. Two\n3. Three\nC. Third\n[0:02] recording")).resolves.toBe("1、2\n\n3");
+  expect(seen).toEqual(["1、2","3"]);
 });

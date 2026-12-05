@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         WebTask Copilot 网页助手
 // @namespace    urn:webtask-copilot
-// @version      0.7.13
+// @version      0.7.14
 // @description  在 U 校园教材学习页和本地验收页显示 WebTask 助手。
 // @match        https://ucontent.unipus.cn/_ipublishpc_default/pc.html
 // @match        https://ucontent.unipus.cn/_ipublishpc_default/pc.html?*
