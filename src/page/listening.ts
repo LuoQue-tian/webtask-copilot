@@ -38,6 +38,7 @@ export function extractListening(text: string): Question[] {
       options.push(option);
     }
     questions.push({ stem, options });
+    if (i === group.length - 1 && /^[a-d](?:[,，、\s]+[a-d])+$/i.test(group[i])) break;
     if (feedback.test(group[i] ?? "")) {
       while (i < group.length && !numberedStem.test(group[i])) i++;
     }

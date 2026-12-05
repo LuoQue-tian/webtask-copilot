@@ -1,6 +1,6 @@
 {
   "name": "webtask-copilot",
-  "version": "0.7.4",
+  "version": "0.7.13",
   "private": true,
   "type": "module",
   "scripts": {

@@ -91,7 +91,7 @@ export async function transcribe(blob: Blob): Promise<string> {
       onerror: () =>
         reject(
           new Error(
-            "请运行 WebTaskCopilot 目录中的「启动英文转写.cmd」后重试。",
+            "请运行 WebTaskCopilot 目录中的「启动英文转写.cmd」，保持窗口开启。若已启动，请检查油猴是否允许访问 127.0.0.1。",
           ),
         ),
       ontimeout: () => reject(new Error("转写超时，请稍后重试。")),

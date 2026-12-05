@@ -20,7 +20,23 @@ function playerFor(doc: Document, view?: {top:number; bottom:number}, originalVi
   return players[0];
 }
 
-async function playThrough(player: HTMLMediaElement, start: () => void) {
+export async function playThrough(player: HTMLMediaElement, start: () => void) {
+  if (player.readyState === 0 && !Number.isFinite(player.duration) &&
+      (player.currentSrc || player.src || player.querySelector("source[src]"))) {
+    await new Promise<void>((resolve, reject) => {
+      const finish = () => {
+        clearTimeout(timer);
+        player.removeEventListener("loadedmetadata", finish);
+        player.removeEventListener("error", finish);
+        if (Number.isFinite(player.duration)) resolve();
+        else reject(new Error("播放器尚未加载时长，请在教材页加载媒体后重试。"));
+      };
+      const timer = window.setTimeout(finish, 5000);
+      player.addEventListener("loadedmetadata", finish);
+      player.addEventListener("error", finish);
+      player.load();
+    });
+  }
   if (!Number.isFinite(player.duration) || player.duration <= 0 || player.duration > 600)
     throw new Error("请先加载视频；按播放提取支持十分钟以内的教材。");
   const position = player.currentTime, paused = player.paused, speed = player.playbackRate;
@@ -86,10 +102,14 @@ async function capturePlayer(player: HTMLMediaElement, includeVideo: boolean) {
 
 export async function chapterAudio(doc: Document, view?: {top:number;bottom:number}, originalVideo = false): Promise<Blob> {
   const player = playerFor(doc,view,originalVideo);
+  return audioFromPlayer(player, originalVideo);
+}
+
+export async function audioFromPlayer(player: HTMLMediaElement, originalVideo = false): Promise<Blob> {
   const video = player instanceof HTMLVideoElement;
   try { return await directFile(player,video,originalVideo); }
   catch(error) {
-    if (!video || player.mediaKeys) throw error;
+    if (player.mediaKeys) throw error;
     try { return await capturePlayer(player,originalVideo); }
     catch {throw new Error(originalVideo ? "视频文件无法直读，播放器也未提供可保存的画面轨道。" : "播放器音轨无法直读，可共享教材标签页声音。",{cause:error});}
   }

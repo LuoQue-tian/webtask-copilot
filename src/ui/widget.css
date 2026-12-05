@@ -347,3 +347,26 @@ button[aria-busy="true"]::before {
   border-radius: 5px;
   padding: 2px 7px;
 }
+
+#panel {border-color:#cbd5e1;background:#f8fafc;box-shadow:0 16px 48px #14253f29}
+header {background:#fff;border-bottom-color:#e2e8f0;padding:13px 18px}
+.running-version {color:#36577f;background:#edf3fa;font-size:11px;vertical-align:middle}
+.layout {display:flex;flex-direction:column}
+.layout > nav {order:-1;flex-direction:row;flex:none;border:0;border-bottom:1px solid #dbe3ed;background:#fff;padding:0 16px;gap:18px}
+nav button {border-radius:0;padding:9px 3px;font-size:14px;border-bottom:2px solid transparent}
+nav button[aria-pressed=true] {color:#184c9e;background:transparent;border-bottom-color:#2868c8}
+.layout > main {flex:1}
+.workspace-view {background:#f8fafc;padding:14px 16px}
+.workspace-view details {background:white;border:1px solid #dae2ed;border-radius:9px;padding:8px 10px}
+.workspace-view summary {color:#253c58}
+.workspace-view > button {margin:4px 3px 4px 0}
+.toolbar {margin-bottom:10px}
+.primary,.launcher {background:#215bb0;border-color:#215bb0;color:white}
+.primary:hover,.launcher:hover {background:#184785}
+.scan-progress {display:grid;gap:5px;padding:10px 12px;margin:8px 0;background:#fff;border:1px solid #d8e2ee;border-radius:9px}
+.scan-progress strong {color:#233e62;font-size:13px}
+.scan-progress span {color:#52667f;font-size:12px}
+.scan-progress progress {width:100%;height:7px;accent-color:#2465c1}
+pre {max-height:230px;background:#f4f7fb;color:#24364b}
+dialog {max-width:min(360px,90vw);padding:18px;border:1px solid #d7e1ec;border-radius:12px;color:#1e334c}
+dialog::backdrop {background:#13223966}

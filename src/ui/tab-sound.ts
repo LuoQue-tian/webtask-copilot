@@ -23,7 +23,7 @@ export async function recordTabSound(onStart: (stop: () => void) => void): Promi
       surface.addEventListener("ended", stop, {once:true});
       tracks[0].addEventListener("ended", stop, {once:true});
       recorder.start(1000);
-      timeout = window.setTimeout(stop, 599000);
+      timeout = window.setTimeout(stop, 625000);
       onStart(stop);
     });
   } finally {
